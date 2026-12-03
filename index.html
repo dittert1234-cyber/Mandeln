@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mandelmanufaktur – Bestell-App</title>
+<style>
+:root{--green:#174b36;--light:#f3f7f4;--gold:#d8aa54;--text:#202720}
+*{box-sizing:border-box}
+body{margin:0;background:#eef2ee;color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--green);color:white;padding:22px 16px;text-align:center}
+header h1{font-size:1.35rem;margin:0 0 6px} header p{margin:0;color:#e3eee6;font-size:.92rem}
+main{max-width:760px;margin:18px auto;padding:0 12px 30px}
+.card{background:white;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px #0000000c}
+label{font-weight:650;font-size:.92rem}
+input[type=text]{width:100%;padding:12px;border:1px solid #cbd5cc;border-radius:9px;font-size:16px;margin-top:6px}
+h2{font-size:1.08rem;margin:0 0 12px;color:var(--green)}
+.products{display:grid;grid-template-columns:1fr;gap:8px}
+.item{display:grid;grid-template-columns:1fr 86px;gap:8px;align-items:center;padding:10px;border-radius:9px;background:#f6f8f6}
+.item:nth-child(even){background:#edf2ee}
+.item .desc{font-size:.92rem;font-weight:600}
+.item .price{font-size:.82rem;color:#59645b;margin-top:2px}
+.qty{width:86px;padding:10px 6px;border:1px solid #c5d0c7;border-radius:8px;font-size:16px;text-align:center}
+.totalrow{display:flex;justify-content:space-between;align-items:center;font-size:1.1rem;font-weight:700}
+.total{font-size:1.65rem;color:var(--green)}
+button{border:0;border-radius:10px;padding:14px 16px;font-size:1rem;font-weight:700;cursor:pointer;width:100%}
+.share{background:#198754;color:white;margin-top:12px}
+.reset{background:#e8eee9;color:#264331;margin-top:8px}
+.note{font-size:.83rem;color:#667168;line-height:1.45}
+footer{text-align:center;font-size:.8rem;color:#67736a;padding:12px}
+@media(min-width:600px){.products{grid-template-columns:1fr 1fr}.item{grid-template-columns:1fr 76px}.qty{width:76px}}
+</style>
+</head>
+<body>
+<header><h1>🌰 Mandelmanufaktur</h1><p>Bestellung zusammenstellen – Summe wird automatisch berechnet</p></header>
+<main>
+<section class="card"><label for="customer">Name / Besteller</label><input id="customer" type="text" placeholder="Name eingeben"></section>
+<section class="card"><h2>Produkte & Mengen</h2><p class="note">Gewünschte Anzahl je Packung eintragen. Nicht benötigte Produkte leer lassen.</p><div class="products" id="products"></div></section>
+<section class="card">
+<div class="totalrow"><span>Gesamtbetrag</span><span class="total" id="total">0,00 €</span></div>
+<p class="note" id="count">0 Produkte ausgewählt</p>
+<button class="share" onclick="shareOrder()">📲 Bestellung per WhatsApp teilen</button>
+<button class="reset" onclick="resetOrder()">Zurücksetzen</button>
+<p class="note">WhatsApp öffnet mit dem fertigen Bestelltext. Du kannst den Empfänger auswählen und die Nachricht vor dem Senden prüfen.</p>
+</section>
+<footer>Mandelmanufaktur · Bestellformular</footer>
+</main>
+<script>
+const items=[
+["Gebrannte Mandeln – 100 g",3.50],["Gebrannte Mandeln – 150 g",5.00],["Gebrannte Mandeln – 300 g",9.50],["Gebrannte Mandeln – 500 g",14.50],
+["Ingwer-Mandeln – 100 g",4.00],["Ingwer-Mandeln – 200 g",7.00],["Rum-Mandeln – 100 g",4.00],["Rum-Mandeln – 200 g",7.00],
+["Vanille-Mandeln – 100 g",4.00],["Vanille-Mandeln – 200 g",7.00],["Chili-Mandeln – 100 g",4.00],["Chili-Mandeln – 200 g",7.00],
+["Joghurette-Mandeln – 100 g",4.00],["Joghurette-Mandeln – 200 g",7.00],["Raffaello-Mandeln – 100 g",4.00],
+["Raffaello-Mandeln – 200 g",7.00],["Eierlikör-Mandeln – 100 g",4.00],["Eierlikör-Mandeln – 200 g",7.00],
+["Nutella-Mandeln – 100 g",4.00],["Nutella-Mandeln – 200 g",7.00],["Lotus-Biscoff-Mandeln – 100 g",4.00],
+["Snickers-Erdnüsse – 100 g",3.50],["Cashewkerne – 100 g",4.00],["Cashewkerne – 200 g",7.00],
+["Walnüsse – 100 g",4.00],["Walnüsse – 200 g",7.00],["Macadamia – 100 g",5.50],["Macadamia – 200 g",9.50],
+["Erdnüsse – 100 g",2.50],["Erdnüsse – 200 g",4.50],["Nuss-Mix – 150 g",5.50]
+];
+const euro=n=>n.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+const container=document.getElementById("products");
+items.forEach((it,i)=>{const div=document.createElement("div");div.className="item";div.innerHTML=`<div><div class="desc">${it[0]}</div><div class="price">${euro(it[1])} pro Packung</div></div><input class="qty" type="number" min="0" step="1" inputmode="numeric" placeholder="Menge" aria-label="Menge ${it[0]}" id="q${i}">`;container.appendChild(div)});
+function calc(){let sum=0,count=0;items.forEach((it,i)=>{let q=Math.max(0,parseInt(document.getElementById("q"+i).value)||0);sum+=q*it[1];count+=q});document.getElementById("total").textContent=euro(sum);document.getElementById("count").textContent=count+" Packung"+(count===1?"":"en")+" ausgewählt";return {sum,count}}
+container.addEventListener("input",calc);
+function shareOrder(){const {sum,count}=calc();if(!count){alert("Bitte zuerst mindestens eine Menge eintragen.");return}let name=document.getElementById("customer").value.trim()||"—";let lines=items.map((it,i)=>{let q=Math.max(0,parseInt(document.getElementById("q"+i).value)||0);return q?`${q} × ${it[0]} (${euro(it[1]*q)})`:null}).filter(Boolean);let message=`🌰 *Bestellung Mandelmanufaktur*\\nName: ${name}\\n\\n${lines.join("\\n")}\\n\\n*Gesamt: ${euro(sum)}*\\n\\nBitte Bestellung bestätigen.`;window.open("https://wa.me/?text="+encodeURIComponent(message),"_blank")}
+function resetOrder(){if(confirm("Alle Mengen und den Namen löschen?")){document.getElementById("customer").value="";items.forEach((it,i)=>document.getElementById("q"+i).value="");calc()}}
+calc();
+</script>
+</body>
+</html>
